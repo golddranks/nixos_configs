@@ -38,7 +38,7 @@
       privateKeyFile = secrets.skeletor_lan_vpn_hato_privkey.path;
       peers = [
         {
-          publicKey = "C1/rDqqcbNsValOEMjZJ9RyujDEqMEVQaP08gIhAF24=";
+          publicKey = "p/K5jCfbZEITmKIsmhPkacL8EQIPsmd/4GiKBGHR8EU=";
           endpoint = "vpn.drasa.eu:51820";
           allowedIPs = [ "${globals.skeletor_lan_ula}::/48" ];
         }
@@ -49,7 +49,7 @@
       privateKeyFile = secrets.skeletor_jail_vpn_hato_privkey.path;
       peers = [
         {
-          publicKey = "qWawJ7am19lpsHHaV83EoGSoHSTvFt4E0ENf0gJElTg=";
+          publicKey = "xakhEJy5KLFl7SglDvj6Rrkf56+JHR4M7jLB2P5G+yU=";
           endpoint = "vpn.drasa.eu:51821";
           allowedIPs = [
             "8.8.8.8/32"

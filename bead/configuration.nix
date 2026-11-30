@@ -108,6 +108,8 @@
   sops.secrets.llama_cpp_api_key = {
     group = "llama-cpp-secrets";
     mode = "0440";
+    # llama-server reads the key only at startup.
+    restartUnits = [ "llama-cpp.service" ];
   };
   users.groups.llama-cpp-secrets = { };
 

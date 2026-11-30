@@ -227,6 +227,8 @@ in
     SMTP_PASSWORD=${config.sops.placeholder.vaultwarden_smtp_password}
     PUSH_INSTALLATION_KEY=${config.sops.placeholder.vaultwarden_push_installation_key}
   '';
+  # Read only when vaultwarden starts.
+  sops.templates."vaultwarden.env".restartUnits = [ "vaultwarden.service" ];
   # Read by nginx workers on each request, not by the root master process.
   sops.secrets.share_htpasswd.owner = config.services.nginx.user;
 
@@ -359,7 +361,7 @@ in
       SMTP_SECURITY = "force_tls";
       SMTP_USERNAME = "bitwarden@drasa.eu"; # SMTP password is in the env file
       PUSH_ENABLED = true; # PUSH_INSTALLATION_KEY is in the env file
-      PUSH_INSTALLATION_ID = "30b8f8e0-81e4-40fc-b381-b3d100211585";
+      PUSH_INSTALLATION_ID = "341daf75-9ee4-40f0-a266-b51200a8ff27";
       PUSH_RELAY_URI = "https://api.bitwarden.eu";
       PUSH_IDENTITY_URI = "https://identity.bitwarden.eu";
     };
