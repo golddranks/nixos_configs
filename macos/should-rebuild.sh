@@ -1,3 +1,4 @@
+#!/bin/sh
 # Run daily by the should_rebuild agent (configuration.nix), with jq on PATH.
 # Usage: should-rebuild.sh <running NixOS release, e.g. 26.05>
 release=$1
@@ -29,8 +30,9 @@ msg=$(/usr/bin/curl -sf https://endoflife.date/api/v1/products/nixos |
 ver=$(/nix/var/nix/profiles/default/bin/nix --version)
 /usr/bin/curl -sf 'https://api.github.com/repos/DeterminateSystems/nix-src/releases?per_page=100' |
   jq -e --arg ver "$ver" '
-    (now - 7 * 86400 | todate) as $cutoff
-    | ($ver | "v" + capture("Determinate Nix (?<v>[0-9.]+)").v) as $tag
+    ($ver | "v" + capture("Determinate Nix (?<v>[0-9.]+)").v) as $tag
     | (map(select(.tag_name == $tag))[0].published_at // "") as $ver_at
-    | any(.[]; .prerelease == false and .published_at > $ver_at and .published_at <= $cutoff)' >/dev/null &&
-  /usr/bin/osascript -e 'display notification "Determinate Nix predates a release over a week old" with title "Run sudo determinate-nixd upgrade"'
+    | any(.[]; .prerelease == false and .published_at > $ver_at)' >/dev/null &&
+  /usr/bin/osascript -e 'on run argv' \
+    -e 'display notification "A newer Determinate Nix release is out" with title (item 1 of argv)' \
+    -e 'end run' "Run \`sudo determinate-nixd upgrade\`"
