@@ -2,51 +2,33 @@
 let
   # Dvorak-QWERTY-Suomi's input source ID, derived by macOS; see LEARNINGS.md.
   dvorakSuomi = "eu.drasa.keyboardlayout.dvorak_qwerty_suomi.keylayout.Dvorak–QWERTY⌘Suomi";
+  sharedPackages = import ../shared-packages.nix pkgs;
 in
 {
-  environment.systemPackages = with pkgs; [
-    git
-    vim
-    nixd
-    nil
-    nixfmt
-    ripgrep
-    ripgrep-all
-    nkf
-    sd
-    fd
-    jq
-    coreutils
-    shellcheck
-    tokei
-    uv
-    python315
-    zstd
-    tree
-    pstree
-    rustup
-    nodejs
-    magic-wormhole-rs
-    gh
-    dutree
-    audacity
-    ffmpeg
-    deno
-    texliveFull
-    ghostscript
-    librsvg
-    bun
-    jujutsu
-    sops
-    age
-    # From the unstable channel (see the overlay in flake.nix).
-    unstable.cargo-tarpaulin
-    unstable.cargo-fuzz
-    unstable.lima
-    unstable.ollama
-    unstable.llama-cpp
-    unstable.claude-code
-  ];
+  # Everything goes in kon's profile here, shared-packages.nix's base included,
+  # plus the Mac-only tools below.
+  users.users.kon.packages =
+    sharedPackages.base
+    ++ sharedPackages.personal
+    ++ (with pkgs; [
+      nixd
+      nixfmt
+      ripgrep-all
+      nkf
+      coreutils
+      shellcheck
+      tokei
+      uv
+      rustup
+      gh
+      librsvg
+      sops
+      # From the unstable channel (see the overlay in flake.nix).
+      unstable.cargo-tarpaulin
+      unstable.cargo-fuzz
+      unstable.llama-cpp
+      unstable.claude-code
+    ]);
 
   nixpkgs.config.allowUnfree = true;
   nixpkgs.hostPlatform = "aarch64-darwin";

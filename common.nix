@@ -5,6 +5,7 @@
   ...
 }:
 let
+  sharedPackages = import ./shared-packages.nix pkgs;
   pull_nix_config_script = ''
     git -C /home/kon/nixos_configs fetch origin main
     git -C /home/kon/nixos_configs rebase origin/main main || \
@@ -120,6 +121,7 @@ in
       isNormalUser = true;
       description = "Pyry Kontio";
       extraGroups = [ "wheel" ];
+      packages = sharedPackages.personal;
       # Declarative source of truth for kon's SSH access, pulled from the
       # pubkeys repo (the `pubkeys` flake input). NixOS still also honors
       # ~/.ssh/authorized_keys by default (AuthorizedKeysFile includes
@@ -162,23 +164,18 @@ in
     timerConfig.Unit = "pull_nix_config.service";
   };
 
-  environment.systemPackages = with pkgs; [
-    wget
-    vim
-    pstree
-    tree
-    lsof
-    rsync
-    pciutils
-    ripgrep
-    fd
-    git
-    socat
-    dig
-    tcpdump
-    inetutils
-    smartmontools
-  ];
+  # For administering the host, root included:
+  # shared-packages.nix's base and the server-only tools below.
+  environment.systemPackages =
+    sharedPackages.base
+    ++ (with pkgs; [
+      lsof
+      pciutils
+      dig
+      tcpdump
+      inetutils
+      smartmontools
+    ]);
 
   security.acme.acceptTerms = true;
   security.acme.defaults.email = "pyry.kontio@drasa.eu";
