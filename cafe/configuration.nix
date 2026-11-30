@@ -217,9 +217,8 @@ in
   };
 
   # Encrypted in the repo (../secrets/cafe.json), decrypted at activation using
-  # cafe's own SSH host key. Edit with: sops edit secrets/cafe.json
+  # cafe's own age key (see common.nix). Edit with: sops edit secrets/cafe.json
   sops.defaultSopsFile = ../secrets/cafe.json;
-  sops.age.sshKeyPaths = [ "/etc/ssh/ssh_host_ed25519_key" ];
   sops.secrets.vaultwarden_smtp_password = { };
   sops.secrets.vaultwarden_push_installation_key = { };
   # vaultwarden takes these as an env file, rendered at activation. Read by

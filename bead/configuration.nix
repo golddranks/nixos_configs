@@ -101,9 +101,8 @@
 
   # The API key gating llm.drasa.eu (services.nginx below), encrypted in the
   # repo (../secrets/bead.json) and decrypted at activation using bead's own
-  # SSH host key. Edit with: sops edit secrets/bead.json
+  # age key (see common.nix). Edit with: sops edit secrets/bead.json
   sops.defaultSopsFile = ../secrets/bead.json;
-  sops.age.sshKeyPaths = [ "/etc/ssh/ssh_host_ed25519_key" ];
   # DynamicUser has no stable uid/gid to own the secret, so it's granted
   # access via a real, static group instead (see SupplementaryGroups below).
   sops.secrets.llama_cpp_api_key = {

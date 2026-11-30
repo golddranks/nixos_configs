@@ -16,10 +16,9 @@
   zramSwap.enable = true;
 
   # Secrets: encrypted in the repo (../secrets/hato.json), decrypted at
-  # activation using hato's own existing SSH host key (no separate key to
-  # manage). Edit with: sops edit secrets/hato.json
+  # activation using hato's own age key (see common.nix).
+  # Edit with: sops edit secrets/hato.json
   sops.defaultSopsFile = ../secrets/hato.json;
-  sops.age.sshKeyPaths = [ "/etc/ssh/ssh_host_ed25519_key" ];
   sops.secrets.skeletor_lan_vpn_hato_privkey = { };
   sops.secrets.skeletor_jail_vpn_hato_privkey = { };
 

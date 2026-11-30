@@ -23,6 +23,12 @@ in
     };
   };
 
+  # Each host's post-quantum age key for sops, made on the host with `age-keygen -pq`.
+  # On the root filesystem, since at boot, secrets are decrypted before other filesystems are mounted.
+  sops.age.keyFile = "/var/lib/sops-nix/key.txt";
+  # sops-nix would also use the SSH host key by default, but as an age key it can only be classic.
+  sops.age.sshKeyPaths = [ ];
+
   # systemd-networkd instead of the legacy scripted backend (dhcpcd). Hosts'
   # networking.interfaces.* and networking.wireguard.interfaces.* translate
   # automatically, and it brings systemd-resolved along for DHCP/RA-learned DNS.
