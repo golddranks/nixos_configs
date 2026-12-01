@@ -355,7 +355,6 @@ in
       ROCKET_PORT = 8080;
       SMTP_HOST = "smtp.eu.mailgun.org";
       SMTP_PORT = 465;
-      SMTP_SSL = false;
       SMTP_FROM = "bitwarden@drasa.eu";
       SMTP_FROM_NAME = "drasa.eu Bitwarden server";
       SMTP_SECURITY = "force_tls";
