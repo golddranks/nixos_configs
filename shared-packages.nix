@@ -20,5 +20,6 @@ pkgs: {
     zstd
     jujutsu
     dutree
+    wireguard-tools
   ];
 }

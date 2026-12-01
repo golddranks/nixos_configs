@@ -12,6 +12,7 @@ in
     ++ sharedPackages.personal
     ++ (with pkgs; [
       nixd
+      nil
       nixfmt
       ripgrep-all
       nkf
