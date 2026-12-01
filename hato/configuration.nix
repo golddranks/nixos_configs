@@ -19,8 +19,14 @@
   # activation using hato's own age key (see common.nix).
   # Edit with: sops edit secrets/hato.json
   sops.defaultSopsFile = ../secrets/hato.json;
-  sops.secrets.skeletor_lan_vpn_hato_privkey = { };
-  sops.secrets.skeletor_jail_vpn_hato_privkey = { };
+  # networkd reads its WireGuard keys only when it starts,
+  # and a switch restarts it only when a .netdev changes.
+  sops.secrets.skeletor_lan_vpn_hato_privkey.restartUnits = [ "systemd-networkd.service" ];
+  sops.secrets.skeletor_jail_vpn_hato_privkey.restartUnits = [ "systemd-networkd.service" ];
+  # mon's preshared key, the same for all its peers.
+  # WireGuard mixes it into the handshake,
+  # so recorded traffic stays safe even if X25519 is broken.
+  sops.secrets.skeletor_vpn_psk.restartUnits = [ "systemd-networkd.service" ];
 
   # networkd resolves vpn.drasa.eu only once, when the link comes up - at boot
   # that's before resolved has any DNS servers, and it never notices the home
@@ -39,6 +45,7 @@
       peers = [
         {
           publicKey = "p/K5jCfbZEITmKIsmhPkacL8EQIPsmd/4GiKBGHR8EU=";
+          presharedKeyFile = secrets.skeletor_vpn_psk.path;
           endpoint = "vpn.drasa.eu:51820";
           allowedIPs = [ "${globals.skeletor_lan_ula}::/48" ];
         }
@@ -50,6 +57,7 @@
       peers = [
         {
           publicKey = "xakhEJy5KLFl7SglDvj6Rrkf56+JHR4M7jLB2P5G+yU=";
+          presharedKeyFile = secrets.skeletor_vpn_psk.path;
           endpoint = "vpn.drasa.eu:51821";
           allowedIPs = [
             "8.8.8.8/32"
