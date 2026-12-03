@@ -19,3 +19,13 @@ creation_rules:
       - age:
           - *kon_kage
           - *cafe
+  - path_regex: secrets/kage\.json$
+    key_groups:
+      - age:
+          - *kon_kage
+  # Whichever hosts come to read the shared PSK; today that is hato only.
+  - path_regex: secrets/shared\.json$
+    key_groups:
+      - age:
+          - *kon_kage
+          - *hato
