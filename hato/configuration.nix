@@ -104,6 +104,10 @@
   # NGINX
   services.nginx = {
     enable = true;
+    # TLS 1.2 is ECDHE-only, so it's the weak path under the 2026 guidance.
+    # TLS 1.3 keeps ML-KEM first without forcing it, so older clients can
+    # still fall back to X25519.
+    sslProtocols = "TLSv1.3";
     recommendedProxySettings = true;
     virtualHosts = {
       "ganba.re" = {

@@ -130,6 +130,9 @@ in
     "sntrup761x25519-sha512"
     "sntrup761x25519-sha512@openssh.com"
   ];
+  # Host keys are RSA-4096; serve only RSA signatures, since the 2026 guidance
+  # treats Ed25519 and 256-bit curves as weakened.
+  services.openssh.settings.HostKeyAlgorithms = "rsa-sha2-512,rsa-sha2-256";
 
   users.users = {
     kon = {
@@ -194,5 +197,8 @@ in
 
   security.acme.acceptTerms = true;
   security.acme.defaults.email = "pyry.kontio@drasa.eu";
+  # RSA-4096 certs: the 2026 guidance treats 256-bit ECC (P-256, X25519,
+  # Ed25519) as weakened, and RSA isn't implicated.
+  security.acme.defaults.keyType = "rsa4096";
 
 }

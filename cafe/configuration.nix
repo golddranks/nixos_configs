@@ -235,11 +235,12 @@ in
   # NGINX
   services.nginx = {
     enable = true;
-    # Hybrid-only key exchange: clients without ML-KEM fail the handshake
-    # rather than falling back to plain X25519 or P-256.
+    # TLS 1.2 is ECDHE-only, so it's the weak path under the 2026 guidance.
+    # TLS 1.3 keeps ML-KEM first, but doesn't force it: the router's monitor
+    # can't do hybrid key exchange and falls back to X25519.
+    sslProtocols = "TLSv1.3";
     appendHttpConfig = ''
       charset UTF-8;
-      ssl_ecdh_curve X25519MLKEM768;
     '';
     upstreams.vaultwarden.servers."127.0.0.1:${toString config.services.vaultwarden.config.ROCKET_PORT}" =
       { };
