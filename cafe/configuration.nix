@@ -235,7 +235,12 @@ in
   # NGINX
   services.nginx = {
     enable = true;
-    appendHttpConfig = "charset UTF-8;";
+    # Hybrid-only key exchange: clients without ML-KEM fail the handshake
+    # rather than falling back to plain X25519 or P-256.
+    appendHttpConfig = ''
+      charset UTF-8;
+      ssl_ecdh_curve X25519MLKEM768;
+    '';
     upstreams.vaultwarden.servers."127.0.0.1:${toString config.services.vaultwarden.config.ROCKET_PORT}" =
       { };
     virtualHosts = {

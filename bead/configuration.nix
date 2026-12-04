@@ -200,6 +200,9 @@
   # internet too - the API key is the access control, not source address.
   services.nginx = {
     enable = true;
+    # Hybrid-only key exchange: clients without ML-KEM fail the handshake
+    # rather than falling back to plain X25519 or P-256.
+    appendHttpConfig = "ssl_ecdh_curve X25519MLKEM768;";
     virtualHosts = {
       "bead.drasa.eu" = {
         enableACME = true;
