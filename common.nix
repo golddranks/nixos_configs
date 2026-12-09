@@ -2,10 +2,20 @@
   pkgs,
   pubkeys,
   config,
+  lib,
   ...
 }:
 let
   sharedPackages = import ./shared-packages.nix pkgs;
+  hasHybridSignatures = lib.versionAtLeast config.services.openssh.package.version "10.6";
+  sshSignatures = lib.concatStringsSep "," (
+    lib.optional hasHybridSignatures "ssh-mldsa44-ed25519"
+    ++ [
+      "ecdsa-sha2-nistp384"
+      "rsa-sha2-512"
+      "rsa-sha2-256"
+    ]
+  );
   pull_nix_config_script = ''
     git -C /home/kon/nixos_configs fetch origin main
     git -C /home/kon/nixos_configs rebase origin/main main || \
@@ -130,9 +140,26 @@ in
     "sntrup761x25519-sha512"
     "sntrup761x25519-sha512@openssh.com"
   ];
-  # Host keys are RSA-4096; serve only RSA signatures, since the 2026 guidance
-  # treats Ed25519 and 256-bit curves as weakened.
-  services.openssh.settings.HostKeyAlgorithms = "rsa-sha2-512,rsa-sha2-256";
+  # mon's probes pin this RSA key and authenticate with ghost's RSA key.
+  # Use a distinct P-384 filename so an existing P-256 key cannot be reused.
+  services.openssh.hostKeys = [
+    {
+      type = "rsa";
+      bits = 4096;
+      path = "/etc/ssh/ssh_host_rsa_key";
+    }
+    {
+      type = "ecdsa";
+      bits = 384;
+      path = "/etc/ssh/ssh_host_ecdsa_p384_key";
+    }
+  ]
+  ++ lib.optional hasHybridSignatures {
+    type = "mldsa44-ed25519";
+    path = "/etc/ssh/ssh_host_mldsa44_ed25519_key";
+  };
+  services.openssh.settings.HostKeyAlgorithms = sshSignatures;
+  services.openssh.settings.PubkeyAcceptedAlgorithms = sshSignatures;
 
   users.users = {
     kon = {
@@ -145,15 +172,24 @@ in
       # ~/.ssh/authorized_keys by default (AuthorizedKeysFile includes
       # %h/.ssh/...), so keys can be bootstrapped before this repo is ever
       # cloned onto a host.
-      openssh.authorizedKeys.keyFiles = [ "${pubkeys}/authorized_keys_strict" ];
+      openssh.authorizedKeys.keyFiles = [
+        (
+          if builtins.pathExists "${pubkeys}/users/kon@kage" then
+            "${pubkeys}/users/kon@kage"
+          else
+            "${pubkeys}/authorized_keys_strict"
+        )
+      ];
     };
     ghost = {
       isSystemUser = true;
       group = "nogroup";
       shell = pkgs.bash;
-      openssh.authorizedKeys.keys = [
-        "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAICPAjDcIM8MLtV15lRbrhOedCNv+Kl0zlVnBKqugUTwo ghost@mon"
-      ];
+      openssh.authorizedKeys.keyFiles = lib.optional (builtins.pathExists "${pubkeys}/users/ghost@mon") "${pubkeys}/users/ghost@mon";
+      # Older pubkeys pins predate the per-user files.
+      openssh.authorizedKeys.keys =
+        lib.optional (!(builtins.pathExists "${pubkeys}/users/ghost@mon"))
+          "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAACAQDDr6926xQweXlWM/jt/GIzQC+Ra0+heEchrWurldYg9pZafUlvmo7YjoyKgrJ6ihN5itOn1o7DuE5itM7+fauKK4rqugRATQt70uY6hTZq6/5GDU67r+MThKZTopFXeQFC7Uk2xRCdup0tELLBz8dWlMCaLTnJw5BnvoBB83Gzpstl4q0o+Qm4cAjhWc34JPTsgbTSvtAHglRb3O5KYGUNeKWw8Lk5pB+nhRaRq/cX6MF1Q0RIxVOEIvgvMETpF76yclHfnbgIJH3rxT+EPm8MnxyIiUojSELEVDLMxLCN4XYyQ0yOkuljxcHbUmBFY8dJ5/nVHAy6lZdZZAuGOB7tDX2sXfy0hURdMhKBj8hCbuPWUZpABa42INGKaF2zQNpSj48233GE614ulZVKA46vbAVyfesv3Uwpf9sg+9w486aRIvfctfFnepmkaB4mt3bDdwlfk0l9NoWjKovcG+Xn2qtrKCsradFrdgyysp8zI9QspWwjhLiNRcxHph3PMNH8UT+TZfyUiehZ7m09LcqDhyC8aSt8bWmkmWWCYCRi1S4TUxjgZVyWMmgqMBVYKNBtwylATPyeyyeIIJQVmcZ6M7zGz5dmgmdisOlaNhxL9vM+HWqp1raz/H2UH48iW9Ra3ATewvbl0egqbk/sdSCtlgAIpjov1C98ZhUl+j2AGQ== ghost@mon";
       # A probe logs in every 10 minutes, and each session started and stopped
       # a user manager. A nixos switch that landed on a shutdown failed with
       # status 4. Lingering keeps the manager running instead.
@@ -197,8 +233,6 @@ in
 
   security.acme.acceptTerms = true;
   security.acme.defaults.email = "pyry.kontio@drasa.eu";
-  # RSA-4096 certs: the 2026 guidance treats 256-bit ECC (P-256, X25519,
-  # Ed25519) as weakened, and RSA isn't implicated.
-  security.acme.defaults.keyType = "rsa4096";
+  security.acme.defaults.keyType = "ec384";
 
 }
