@@ -51,6 +51,17 @@
               # still honors ~/.ssh/authorized_keys (AuthorizedKeysFile),
               # so keys can be bootstrapped before this flake is applied.
               users.users.kon.openssh.authorizedKeys.keyFiles = [ "${pubkeys}/users/kon@kage" ];
+              # P-384 only: 256-bit ECC is the weakened class here, and Apple's
+              # OpenSSH spells the mldsa44 hybrid differently from the hosts'
+              # 10.6, so it would never be negotiated.
+              services.openssh.hostKeys = [
+                {
+                  type = "ecdsa";
+                  bits = 384;
+                  path = "/etc/ssh/ssh_host_ecdsa_p384_key";
+                }
+              ];
+              services.openssh.extraConfig = "HostKeyAlgorithms ecdsa-sha2-nistp384";
             }
           ];
         };
