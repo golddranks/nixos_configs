@@ -56,11 +56,11 @@
     "pubkeys": {
       "flake": false,
       "locked": {
-        "lastModified": 1796398300,
-        "narHash": "sha256-P/8i8N7oynSlZzKSAvjdoVWUWe5vErLlvOcRAbKRgEQ=",
+        "lastModified": 1796833121,
+        "narHash": "sha256-qm4LCXcXU6yRFAtwQCo/aL4hB6h7lOaHPh9c58gnCyw=",
         "owner": "golddranks",
         "repo": "pubkeys",
-        "rev": "dd165a804bbdfb4c000155c85192b499dfa47b63",
+        "rev": "b33f1e15e71f2cedb073e1d2bfe36fd07bac152c",
         "type": "github"
       },
       "original": {
