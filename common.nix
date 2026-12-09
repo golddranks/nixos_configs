@@ -172,14 +172,7 @@ in
       # ~/.ssh/authorized_keys by default (AuthorizedKeysFile includes
       # %h/.ssh/...), so keys can be bootstrapped before this repo is ever
       # cloned onto a host.
-      openssh.authorizedKeys.keyFiles = [
-        (
-          if builtins.pathExists "${pubkeys}/users/kon@kage" then
-            "${pubkeys}/users/kon@kage"
-          else
-            "${pubkeys}/authorized_keys_strict"
-        )
-      ];
+      openssh.authorizedKeys.keyFiles = [ "${pubkeys}/users/kon@kage" ];
     };
     ghost = {
       isSystemUser = true;

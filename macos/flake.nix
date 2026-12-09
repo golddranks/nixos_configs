@@ -50,14 +50,7 @@
               # Declarative SSH access from the pubkeys repo. macOS sshd also
               # still honors ~/.ssh/authorized_keys (AuthorizedKeysFile),
               # so keys can be bootstrapped before this flake is applied.
-              users.users.kon.openssh.authorizedKeys.keyFiles = [
-                (
-                  if builtins.pathExists "${pubkeys}/users/kon@kage" then
-                    "${pubkeys}/users/kon@kage"
-                  else
-                    "${pubkeys}/authorized_keys_strict"
-                )
-              ];
+              users.users.kon.openssh.authorizedKeys.keyFiles = [ "${pubkeys}/users/kon@kage" ];
             }
           ];
         };
