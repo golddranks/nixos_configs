@@ -199,11 +199,6 @@ in
 
   services.fail2ban.enable = true;
 
-  programs.gnupg.agent = {
-    enable = true;
-    enableSSHSupport = true;
-  };
-
   systemd.services.pull_nix_config = {
     path = [
       pkgs.git
