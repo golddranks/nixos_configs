@@ -88,10 +88,10 @@
   # AVAHI: Publish this server and its address on the network (bead.local)
   services.avahi = {
     enable = true;
-    publish = {
-      enable = true;
-      addresses = true;
-      workstation = true;
+    settings.publish = {
+      disable-publishing = false;
+      publish-addresses = true;
+      publish-workstation = true;
     };
     extraServiceFiles = {
       ssh = "${pkgs.avahi}/etc/avahi/services/ssh.service";
@@ -118,52 +118,39 @@
   # LAN-facing address.
   services.llama-cpp = {
     enable = true;
-    host = "::1";
-    # Quality over speed. Measured on this Pi 4: this 4B Q4_K_M (2.7 GB) does
-    # 1.6 tok/s on a short prompt and 2.5 tok/s of prompt processing; the 2B
-    # Q4_K_S (1.2 GB) did 4.0 and 7.2. Generation is memory-bandwidth-bound, so
-    # the weights are what matter.
-    model = pkgs.fetchurl {
-      url = "https://huggingface.co/unsloth/Qwen3.5-4B-GGUF/resolve/e87f176479d0855a907a41277aca2f8ee7a09523/Qwen3.5-4B-Q4_K_M.gguf";
-      hash = "sha256-AP55hv9fa0Y+YkVYIRRgSdtvkxNgOTinCADR+2nvEaQ=";
-    };
-    # The defaults are sized for big GPU boxes. These put llama-server at
-    # ~3.2 GiB, which leaves the ~300 MiB the rest of bead needs - only because
-    # it is stopped while nixos-upgrade evaluates (see below).
-    extraFlags = [
-      "--alias"
-      "qwen3.5-4b"
-      "--ctx-size"
-      "8192" # 32 KiB of KV per token for this model
-      "--ubatch-size"
-      "256" # smaller compute buffer; default: 512
-      "--parallel"
-      "1" # default: 4 slots
-      "--ctx-checkpoints"
-      "2" # default: 32 per slot, ~50 MiB each for this model
-      "--cache-ram"
-      "0" # no cross-conversation prompt cache; default: 8 GiB
-      "--reasoning"
-      "off" # it thinks by default; that takes minutes here
+    settings = {
+      host = "::1";
+      # Quality over speed. Measured on this Pi 4: this 4B Q4_K_M (2.7 GB) does
+      # 1.6 tok/s on a short prompt and 2.5 tok/s of prompt processing; the 2B
+      # Q4_K_S (1.2 GB) did 4.0 and 7.2. Generation is memory-bandwidth-bound,
+      # so the weights are what matter.
+      model = pkgs.fetchurl {
+        url = "https://huggingface.co/unsloth/Qwen3.5-4B-GGUF/resolve/e87f176479d0855a907a41277aca2f8ee7a09523/Qwen3.5-4B-Q4_K_M.gguf";
+        hash = "sha256-AP55hv9fa0Y+YkVYIRRgSdtvkxNgOTinCADR+2nvEaQ=";
+      };
+      # The defaults are sized for big GPU boxes. These put llama-server at
+      # ~3.2 GiB, which leaves the ~300 MiB the rest of bead needs - only
+      # because it is stopped while nixos-upgrade evaluates (see below).
+      alias = "qwen3.5-4b";
+      ctx-size = 8192; # 32 KiB of KV per token for this model
+      ubatch-size = 256; # smaller compute buffer; default: 512
+      parallel = 1; # default: 4 slots
+      ctx-checkpoints = 2; # default: 32 per slot, ~50 MiB each for this model
+      cache-ram = 0; # no cross-conversation prompt cache; default: 8 GiB
+      reasoning = "off"; # it thinks by default; that takes minutes here
       # Qwen's recommended non-thinking sampling; the GGUF doesn't carry it.
-      "--temp"
-      "0.7"
-      "--top-p"
-      "0.8"
-      "--top-k"
-      "20"
-      "--min-p"
-      "0"
-      "--presence-penalty"
-      "1.5"
-      "--api-key-file"
-      secrets.llama_cpp_api_key.path
+      temp = 0.7;
+      top-p = 0.8;
+      top-k = 20;
+      min-p = 0;
+      presence-penalty = 1.5;
+      api-key-file = secrets.llama_cpp_api_key.path;
       # bead has one job, so the weights are pinned rather than left evictable:
       # the kernel was already reclaiming them (workingset_refault_file was 56k
       # against a 3.7 GiB box), and every refault is a read from the USB disk,
       # where a device reset stalls a forward pass for 30 seconds.
-      "--mlock"
-    ];
+      mlock = true;
+    };
   };
 
   systemd.services.llama-cpp.serviceConfig = {
@@ -217,7 +204,7 @@
         enableACME = true;
         forceSSL = true;
         locations."/" = {
-          proxyPass = "http://[::1]:${toString config.services.llama-cpp.port}";
+          proxyPass = "http://[::1]:${toString config.services.llama-cpp.settings.port}";
           extraConfig = ''
             proxy_buffering off;
             proxy_read_timeout 3600;
