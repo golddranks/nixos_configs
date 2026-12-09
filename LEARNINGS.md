@@ -45,3 +45,13 @@
   by unwrapping the key from old ones in git; follow it with `sops rotate -i`.
 - `vaultwarden.env` is a systemd `EnvironmentFile`, which mangles a value with a backslash or newline,
   a leading quote, or spaces at either end; check new secrets for those.
+
+## SSH agent on the hosts
+
+- **gpg-agent acting as the SSH agent keeps the keys itself.** `SSH_AUTH_SOCK`
+  pointed at `.../gnupg/S.gpg-agent.ssh`; keys added with `ssh-add` live in
+  `~/.gnupg/private-keys-v1.d/<keygrip>.key` and are enabled by a keygrip line
+  in `~/.gnupg/sshcontrol`. `ssh-add -d` and `-D` print success and leave the
+  identity listed, because gpg-agent ignores them: delete the `sshcontrol`
+  line and the `.key`, then `gpg-connect-agent reloadagent /bye`. Removing
+  `~/.ssh/id_*` alone revokes nothing.
