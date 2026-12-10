@@ -149,7 +149,7 @@
       # the kernel was already reclaiming them (workingset_refault_file was 56k
       # against a 3.7 GiB box), and every refault is a read from the USB disk,
       # where a device reset stalls a forward pass for 30 seconds.
-      mlock = true;
+      load-mode = "mlock";
     };
   };
 
