@@ -14,10 +14,18 @@
 
   networking.hostName = "bead";
 
-  # SLAAC with the same ::bead suffix as its DHCPv6 lease, for the same
-  # redundancy as cafe (see there). bead's ethernet is configured by the
-  # generic catch-all unit, not a per-interface one.
-  systemd.network.networks."99-ethernet-default-dhcp".ipv6AcceptRAConfig.Token = "::bead";
+  # The LAN is IPv6-only: DHCPv6 for the ::bead lease and no DHCPv4 client
+  # (see cafe), plus SLAAC with the same ::bead suffix as the lease, for the
+  # same redundancy.
+  networking.useDHCP = false;
+  systemd.network.networks."40-end0" = {
+    matchConfig.Name = "end0";
+    networkConfig = {
+      DHCP = "ipv6";
+      IPv6AcceptRA = true;
+    };
+    ipv6AcceptRAConfig.Token = "::bead";
+  };
 
   # Mainline instead of the Raspberry Pi kernel (linux_rpi4), which isn't in the
   # binary cache. Its ~62 MiB Image needs u-boot >= 2025.07 in /boot/efi (older ones

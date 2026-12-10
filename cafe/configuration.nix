@@ -100,23 +100,28 @@ in
   fileSystems."/srv/www/share.drasa.eu" = bindMount "/mnt/Valtavuus/Share";
   fileSystems."/etc/nix_state" = bindMount "/mnt/Avaruus/@varmuus/cafe_state/nix_state";
 
-  # The global useDHCP flag is deprecated, therefore explicitly set to false here.
-  # Per-interface useDHCP will be mandatory in the future, so this generated config
-  # replicates the default behaviour.
+  # The LAN is IPv6-only, so the unit asks for DHCPv6 and not DHCPv4:
+  # `DHCP=yes` would send a DISCOVER every few seconds forever, and mon logs
+  # each one as a packet on a bridge that has no address.
   networking.useDHCP = false;
-  networking.interfaces.eno1.useDHCP = true;
+  systemd.network.networks."40-eno1" = {
+    matchConfig.Name = "eno1";
+    networkConfig = {
+      DHCP = "ipv6";
+      IPv6AcceptRA = true;
+    };
 
-  # SLAAC alongside the static DHCPv6 lease (`hostid cafe`), for redundancy:
-  # if mon reboots, its upstream GUA prefix can take a few seconds to arrive
-  # from the ISP, and a DHCPv6 lease picked up in that window sits on a long
-  # T1 before cafe tries again - tens of minutes of broken connectivity.
-  # SLAAC re-addresses as soon as a corrected RA arrives, with no lease timer
-  # to wait out. The static token keeps the SLAAC-derived address identical
-  # to the DHCPv6 one (same ::cafe suffix), so the two paths converge on one
-  # address instead of racing to two different ones (common.nix disables
-  # privacy addresses, so it stays the only SLAAC address). 40-eno1 is the
-  # unit networkd generates from networking.interfaces.eno1.
-  systemd.network.networks."40-eno1".ipv6AcceptRAConfig.Token = "::cafe";
+    # SLAAC alongside the static DHCPv6 lease (`hostid cafe`), for redundancy:
+    # if mon reboots, its upstream GUA prefix can take a few seconds to arrive
+    # from the ISP, and a DHCPv6 lease picked up in that window sits on a long
+    # T1 before cafe tries again - tens of minutes of broken connectivity.
+    # SLAAC re-addresses as soon as a corrected RA arrives, with no lease timer
+    # to wait out. The static token keeps the SLAAC-derived address identical
+    # to the DHCPv6 one (same ::cafe suffix), so the two paths converge on one
+    # address instead of racing to two different ones (common.nix disables
+    # privacy addresses, so it stays the only SLAAC address).
+    ipv6AcceptRAConfig.Token = "::cafe";
+  };
 
   users.users.samba = {
     description = "Samba";
