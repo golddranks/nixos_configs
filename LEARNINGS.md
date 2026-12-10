@@ -55,3 +55,12 @@
   identity listed, because gpg-agent ignores them: delete the `sshcontrol`
   line and the `.key`, then `gpg-connect-agent reloadagent /bye`. Removing
   `~/.ssh/id_*` alone revokes nothing.
+
+## SSH keys on the Mac
+
+- **Bitwarden's SSH-key item type takes RSA and Ed25519 only.** A P-384
+  private key is refused with "non-supported key type", so the host key can't
+  live in the vault and stays a passphrase-protected file with the Keychain.
+  A passphrase-protected RSA key does import, and the desktop agent then
+  serves it: `IdentityAgent` points at
+  `~/Library/Containers/com.bitwarden.desktop/Data/.bitwarden-ssh-agent.sock`.
