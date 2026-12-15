@@ -11,17 +11,37 @@ ran=$(jq -r .nixpkgsRevision /run/current-system/darwin-version.json)
     | any(.[]; .timestamp > $ran_at and .timestamp <= $cutoff)' >/dev/null &&
   /usr/bin/osascript -e 'display notification "Running nixpkgs predates a channel release over a week old" with title "Run upgrade.sh"'
 
-# A heads-up as soon as a newer release is out, and a warning once this
-# one is past end of life: its channel then stops moving, so the check
-# above passes forever.
-msg=$(/usr/bin/curl -sf https://endoflife.date/api/v1/products/nixos |
-  jq -r --arg ran "$release" '
-    (now | todate[:10]) as $today
-    | .result.releases
-    | (map(select(.name == $ran))[0] // empty) as $cur
-    | (map(select(.name > $ran and .releaseDate <= $today))[0].name) as $new
-    | if $cur.isEol then "NixOS \($ran) is past its end of life"
-      elif $new then "NixOS \($new) is out; \($ran) reaches end of life on \($cur.eolFrom)"
+# Same lead as mon.lan's checkup: a release ending inside this window is stale,
+# and the point is to move before support ends, not after.
+EOL_LEAD_DAYS=28
+
+# endoflife.date lags behind a new release (it has no 26.11 yet), so the newest
+# cycle comes from nixpkgs, which cuts nixos-YY.MM at release time.
+newest=$(/usr/bin/curl -sf \
+  'https://api.github.com/repos/NixOS/nixpkgs/git/matching-refs/heads/nixos-' |
+  jq -r '[.[].ref | capture("^refs/heads/nixos-(?<c>[0-9]+[.][0-9]+)$").c]
+    | max_by(split(".") | map(tonumber)) // empty')
+
+msg=$(/usr/bin/curl -sf https://endoflife.date/api/nixos.json |
+  jq -r --arg ran "$release" --arg newest "$newest" \
+    --argjson lead "$EOL_LEAD_DAYS" '
+    (now | floor) as $now
+    | (map(select(.cycle == $ran))[0].eol // "") as $eol
+    | (if $eol == "" then null
+       else ($eol + "T00:00:00Z" | fromdateiso8601) end) as $eol_s
+    | (if $eol_s == null then null
+       else (($eol_s - $now) / 86400 | floor) end) as $days
+    | (if $days == null then null
+       else (((($days + 3) / 7) | floor) | if . < 1 then 1 else . end)
+       end) as $weeks
+    | if $days != null and $days < 0 then
+        "NixOS \($ran) is past its end of life"
+      elif $days != null and $days <= $lead then
+        "NixOS \($ran) has \($weeks) weeks to EOL"
+        + (if $newest != "" and $newest > $ran
+           then "; \($newest) is out" else "" end)
+      elif $newest != "" and $newest > $ran then
+        "NixOS \($newest) is out; macos still runs \($ran)"
       else empty end')
 [ -n "$msg" ] && /usr/bin/osascript -e 'on run argv' \
   -e 'display notification (item 1 of argv) with title "Move macos/flake.nix to the next release"' \

@@ -74,14 +74,15 @@ in
     ];
   };
 
-  # Notifies when the running nixpkgs is older than its newest release published 7+ days ago,
-  # when Determinate Nix is older than its newest release,
-  # when a newer NixOS release is out,
-  # and when this one is past end of life.
+  # Notifies when the running nixpkgs is older than its newest release published
+  # 7+ days ago, when a newer NixOS release is out, when this one is within the
+  # end-of-life lead (mon.lan's checkup uses 28 days) or past it, and when
+  # Determinate Nix is older than its newest release.
   # The week batches nixpkgs updates; Determinate Nix needs no batching.
   # nixpkgs publishes by nixos-channel-bot pushing the channel's branch,
-  # so its push times are publication times.
-  # Determinate Nix is outside nix-darwin (nix.enable).
+  # so its push times are publication times. The newest release comes from
+  # nixpkgs' nixos-YY.MM branches, as endoflife.date (the EOL source) lags
+  # behind it. Determinate Nix is outside nix-darwin (nix.enable).
   launchd.user.agents.should_rebuild = {
     path = [ pkgs.jq ];
     script = "/bin/sh ${./should-rebuild.sh} ${config.system.nixpkgsRelease}";
