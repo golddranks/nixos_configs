@@ -11,13 +11,21 @@ fetch() {
     --max-time 20 "$@"
 }
 
+# Notification text goes through argv so AppleScript needs no quoting.
+notify() {
+  /usr/bin/osascript -e 'on run argv' \
+    -e 'display notification (item 2 of argv) with title (item 1 of argv)' \
+    -e 'end run' "$1" "$2"
+}
+
 ran=$(jq -r .nixpkgsRevision /run/current-system/darwin-version.json)
 fetch "https://api.github.com/repos/NixOS/nixpkgs/activity?ref=nixpkgs-$release-darwin&per_page=100" |
   jq -e --arg ran "$ran" '
     (now - 7 * 86400 | todate) as $cutoff
     | (map(select(.after == $ran))[0].timestamp // "") as $ran_at
     | any(.[]; .timestamp > $ran_at and .timestamp <= $cutoff)' >/dev/null &&
-  /usr/bin/osascript -e 'display notification "Running nixpkgs predates a channel release over a week old" with title "Run upgrade.sh"'
+  notify "Run upgrade.sh" \
+    "Running nixpkgs predates a channel release over a week old"
 
 # Same lead as mon.lan's checkup: a release ending inside this window is stale,
 # and the point is to move before support ends, not after.
@@ -51,9 +59,7 @@ msg=$(fetch https://endoflife.date/api/nixos.json |
       elif $newest != "" and $newest > $ran then
         "NixOS \($newest) is out; macos still runs \($ran)"
       else empty end')
-[ -n "$msg" ] && /usr/bin/osascript -e 'on run argv' \
-  -e 'display notification (item 1 of argv) with title "Move macos/flake.nix to the next release"' \
-  -e 'end run' "$msg"
+[ -n "$msg" ] && notify "Move macos/flake.nix to the next release" "$msg"
 
 ver=$(/nix/var/nix/profiles/default/bin/nix --version)
 fetch 'https://api.github.com/repos/DeterminateSystems/nix-src/releases?per_page=100' |
@@ -61,6 +67,5 @@ fetch 'https://api.github.com/repos/DeterminateSystems/nix-src/releases?per_page
     ($ver | "v" + capture("Determinate Nix (?<v>[0-9.]+)").v) as $tag
     | (map(select(.tag_name == $tag))[0].published_at // "") as $ver_at
     | any(.[]; .prerelease == false and .published_at > $ver_at)' >/dev/null &&
-  /usr/bin/osascript -e 'on run argv' \
-    -e 'display notification "A newer Determinate Nix release is out" with title (item 1 of argv)' \
-    -e 'end run' "Run \`sudo determinate-nixd upgrade\`"
+  notify "Run \`sudo determinate-nixd upgrade\`" \
+    "A newer Determinate Nix release is out"
