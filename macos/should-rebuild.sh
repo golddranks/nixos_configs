@@ -3,8 +3,16 @@
 # Usage: should-rebuild.sh <running NixOS release, e.g. 26.05>
 release=$1
 
+# A run right after wake often starts before DNS and the route are up; plain
+# curl -sf would then silently return nothing. Retry those and transient
+# failures, as the checks assume the network a terminal session would have.
+fetch() {
+  /usr/bin/curl -sf --retry 5 --retry-delay 5 --retry-all-errors \
+    --max-time 20 "$@"
+}
+
 ran=$(jq -r .nixpkgsRevision /run/current-system/darwin-version.json)
-/usr/bin/curl -sf "https://api.github.com/repos/NixOS/nixpkgs/activity?ref=nixpkgs-$release-darwin&per_page=100" |
+fetch "https://api.github.com/repos/NixOS/nixpkgs/activity?ref=nixpkgs-$release-darwin&per_page=100" |
   jq -e --arg ran "$ran" '
     (now - 7 * 86400 | todate) as $cutoff
     | (map(select(.after == $ran))[0].timestamp // "") as $ran_at
@@ -17,12 +25,12 @@ EOL_LEAD_DAYS=28
 
 # endoflife.date lags behind a new release (it has no 26.11 yet), so the newest
 # cycle comes from nixpkgs, which cuts nixos-YY.MM at release time.
-newest=$(/usr/bin/curl -sf \
+newest=$(fetch \
   'https://api.github.com/repos/NixOS/nixpkgs/git/matching-refs/heads/nixos-' |
   jq -r '[.[].ref | capture("^refs/heads/nixos-(?<c>[0-9]+[.][0-9]+)$").c]
     | max_by(split(".") | map(tonumber)) // empty')
 
-msg=$(/usr/bin/curl -sf https://endoflife.date/api/nixos.json |
+msg=$(fetch https://endoflife.date/api/nixos.json |
   jq -r --arg ran "$release" --arg newest "$newest" \
     --argjson lead "$EOL_LEAD_DAYS" '
     (now | floor) as $now
@@ -48,7 +56,7 @@ msg=$(/usr/bin/curl -sf https://endoflife.date/api/nixos.json |
   -e 'end run' "$msg"
 
 ver=$(/nix/var/nix/profiles/default/bin/nix --version)
-/usr/bin/curl -sf 'https://api.github.com/repos/DeterminateSystems/nix-src/releases?per_page=100' |
+fetch 'https://api.github.com/repos/DeterminateSystems/nix-src/releases?per_page=100' |
   jq -e --arg ver "$ver" '
     ($ver | "v" + capture("Determinate Nix (?<v>[0-9.]+)").v) as $tag
     | (map(select(.tag_name == $tag))[0].published_at // "") as $ver_at
