@@ -208,6 +208,7 @@ in
 
   # For administering the host, root included:
   # shared-packages.nix's base and the server-only tools below.
+  environment.homeBinInPath = true;
   environment.systemPackages =
     sharedPackages.base
     ++ (with pkgs; [

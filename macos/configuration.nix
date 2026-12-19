@@ -104,6 +104,7 @@ in
   # Ghostty starts nu interactively; zsh stays the login shell so PATH is set.
   programs.zsh.interactiveShellInit = ''
     setopt HIST_IGNORE_SPACE
+    export PATH="$HOME/bin:$PATH"
     if [ -z "$NU_STARTED" ]; then
       case "$TERM_PROGRAM:$TERM" in
       ghostty:* | *:xterm-ghostty) exec /etc/profiles/per-user/kon/bin/nu ;;
