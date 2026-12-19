@@ -39,25 +39,28 @@ newest=$(fetch \
     | max_by(split(".") | map(tonumber)) // empty')
 
 msg=$(fetch https://endoflife.date/api/nixos.json |
-  jq -r --arg ran "$release" --arg newest "$newest" \
+  jq -r --arg running_release "$release" --arg newest_release "$newest" \
     --argjson lead "$EOL_LEAD_DAYS" '
-    (now | floor) as $now
-    | (map(select(.cycle == $ran))[0].eol // "") as $eol
-    | (if $eol == "" then null
-       else ($eol + "T00:00:00Z" | fromdateiso8601) end) as $eol_s
-    | (if $eol_s == null then null
-       else (($eol_s - $now) / 86400 | floor) end) as $days
-    | (if $days == null then null
-       else (((($days + 3) / 7) | floor) | if . < 1 then 1 else . end)
-       end) as $weeks
-    | if $days != null and $days < 0 then
-        "NixOS \($ran) is past its end of life"
-      elif $days != null and $days <= $lead then
-        "NixOS \($ran) has \($weeks) weeks to EOL"
-        + (if $newest != "" and $newest > $ran
-           then "; \($newest) is out" else "" end)
-      elif $newest != "" and $newest > $ran then
-        "NixOS \($newest) is out; macos still runs \($ran)"
+    def release_tuple: split(".") | map(tonumber);
+    (now | floor) as $now_unix
+    | (map(select(.cycle == $running_release))[0].eol // null) as $eol
+    | (if $eol == null then null
+       else ($eol + "T00:00:00Z" | fromdateiso8601) end) as $eol_unix
+    | (if $eol_unix == null then null
+       else (($eol_unix - $now_unix) / 86400 | floor) end) as $days_to_eol
+    | (if $newest_release == "" then false
+       else ($newest_release | release_tuple) >
+            ($running_release | release_tuple)
+       end) as $has_newer_release
+    | if $days_to_eol == null then empty
+      elif $days_to_eol < 0 then
+        "NixOS \($running_release) is past its end of life"
+      elif $days_to_eol <= $lead then
+        "NixOS \($running_release) has \($days_to_eol) days to EOL"
+        + (if $has_newer_release then "; \($newest_release) is out"
+           else "" end)
+      elif $has_newer_release then
+        "NixOS \($newest_release) is out; macos still runs \($running_release)"
       else empty end')
 [ -n "$msg" ] && notify "Move macos/flake.nix to the next release" "$msg"
 
