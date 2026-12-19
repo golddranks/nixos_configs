@@ -20,6 +20,8 @@ in
       ripgrep-all
       nkf
       coreutils
+      eza
+      nushell
       shellcheck
       tokei
       uv
@@ -37,6 +39,11 @@ in
   nixpkgs.config.allowUnfree = true;
   nixpkgs.hostPlatform = "aarch64-darwin";
   nix.enable = false;
+
+  # GUI app: nix-darwin links apps from the system profile into
+  # /Applications/Nix Apps. The terminfo output makes TERM=xterm-ghostty work.
+  environment.systemPackages = [ pkgs.ghostty-bin ];
+  environment.enableAllTerminfo = true;
   security.pam.services.sudo_local.touchIdAuth = true;
 
   # macOS starts ssh-agent empty at every login. git's SSH signing doesn't
@@ -93,8 +100,28 @@ in
     ];
   };
 
-  # Leading-space commands must not reach the shared history file
-  programs.zsh.interactiveShellInit = "setopt HIST_IGNORE_SPACE";
+  # Leading-space commands must not reach the shared history file.
+  # Ghostty starts nu interactively; zsh stays the login shell so PATH is set.
+  programs.zsh.interactiveShellInit = ''
+    setopt HIST_IGNORE_SPACE
+    if [ -z "$NU_STARTED" ]; then
+      case "$TERM_PROGRAM:$TERM" in
+      ghostty:* | *:xterm-ghostty) exec /etc/profiles/per-user/kon/bin/nu ;;
+      esac
+    fi
+  '';
+  environment.shellAliases.ls = "eza --group-directories-first --icons";
+
+  # Ghostty and nushell read per-user config files; link them to the copies
+  # in this repo so they follow the nix-darwin generation.
+  system.activationScripts.postActivation.text = ''
+    ghostty_dir=/Users/kon/.config/ghostty
+    install -d -m 755 -o kon -g staff "$ghostty_dir"
+    ln -sfn ${./ghostty-config} "$ghostty_dir/config.ghostty"
+    nu_dir="/Users/kon/Library/Application Support/nushell"
+    install -d -m 755 -o kon -g staff "$nu_dir"
+    ln -sfn ${./nushell-config.nu} "$nu_dir/config.nu"
+  '';
 
   system = {
     stateVersion = 5;

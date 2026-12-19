@@ -1,0 +1,8 @@
+# macOS editing keys: Option skips words, Cmd jumps to line edges, and
+# Cmd+Up/Down pages through scrollback. Fn+arrows keep their system meanings.
+keybind = alt+left=esc:b
+keybind = alt+right=esc:f
+keybind = cmd+left=csi:H
+keybind = cmd+right=csi:F
+keybind = cmd+up=scroll_page_up
+keybind = cmd+down=scroll_page_down
