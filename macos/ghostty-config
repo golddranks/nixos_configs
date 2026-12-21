@@ -7,6 +7,14 @@ keybind = cmd+right=esc:f
 keybind = cmd+up=scroll_page_up
 keybind = cmd+down=scroll_page_down
 
+# Dvorak puts w/v/z/s on the physical comma, period, slash and semicolon
+# keys. Ghostty 1.4.0 mis-encodes Ctrl on those keys, so send the bytes
+# directly.
+keybind = ctrl+comma=text:\x17
+keybind = ctrl+period=text:\x16
+keybind = ctrl+slash=text:\x1a
+keybind = ctrl+semicolon=text:\x13
+
 # Ghostty matches letter keybinds against the layout's unshifted character,
 # bypassing the Dvorak–QWERTY⌘ command layer: physical W resolves to `,`,
 # so cmd+w hit the open-config binding (ghostty-org/ghostty#14885).
