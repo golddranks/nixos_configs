@@ -3,6 +3,10 @@
   # before nixos-26.11 (nginx 1.30.7: 54 min vs 31 h after the commit). Packages
   # outside that set may not be in the binary cache yet, and get built locally.
   inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11-small";
+  # The regular channel, fully built and cached before it advances. bead's
+  # llama-cpp comes from here because -small can publish it before the aarch64
+  # cache has it.
+  inputs.nixpkgs-stable.url = "github:NixOS/nixpkgs/nixos-26.11";
   # cafe's vaultwarden tracks unstable; pinned via flake.lock instead of a
   # fetchTarball at eval time, so evals are reproducible.
   inputs.nixpkgs-unstable.url = "github:NixOS/nixpkgs/nixos-unstable";
@@ -15,6 +19,7 @@
   outputs =
     {
       nixpkgs,
+      nixpkgs-stable,
       nixpkgs-unstable,
       pubkeys,
       sops-nix,
@@ -27,6 +32,7 @@
           inherit system;
           specialArgs = {
             inherit pubkeys;
+            stablePkgs = nixpkgs-stable.legacyPackages.${system};
             unstablePkgs = nixpkgs-unstable.legacyPackages.${system};
           };
           modules = modules ++ [ sops-nix.nixosModules.sops ];

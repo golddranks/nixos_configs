@@ -6,4 +6,4 @@
 
 # Desktop (macos) TODO
 
-## Shell stuff (what terminal emulator? what shell?)
+## Change to Bitwarden SSH agent when it starts supporting P-384

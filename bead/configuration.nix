@@ -3,6 +3,7 @@
   lib,
   pkgs,
   secrets,
+  stablePkgs,
   ...
 }:
 
@@ -126,6 +127,10 @@
   # LAN-facing address.
   services.llama-cpp = {
     enable = true;
+    # From nixos-26.11 proper, not -small: the regular channel is fully built
+    # and cached before it advances, so llama-cpp and its nodejs build tool are
+    # fetched rather than compiled on the Pi.
+    package = stablePkgs.llama-cpp;
     settings = {
       host = "::1";
       # Quality over speed. Measured on this Pi 4: this 4B Q4_K_M (2.7 GB) does

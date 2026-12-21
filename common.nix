@@ -55,12 +55,18 @@ in
   nix = {
     gc = {
       automatic = true;
-      options = "--delete-older-than 21d";
+      options = "--delete-older-than 10d";
     };
     extraOptions = ''
       experimental-features = nix-command flakes
     '';
   };
+
+  # journald's default SystemMaxUse is 10% of the filesystem; hato's 38G root
+  # filled 3.2G of journal and tripped the 90% disk check.
+  services.journald.extraConfig = ''
+    SystemMaxUse=512M
+  '';
 
   # Builds from this repo on GitHub, so versions are pinned by flake.lock and
   # the upgrade doesn't depend on the local checkout. Hourly, so a security fix
