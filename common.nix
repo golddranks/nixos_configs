@@ -9,12 +9,7 @@ let
   sharedPackages = import ./shared-packages.nix pkgs;
   hasHybridSignatures = lib.versionAtLeast config.services.openssh.package.version "10.6";
   sshSignatures = lib.concatStringsSep "," (
-    lib.optional hasHybridSignatures "ssh-mldsa44-ed25519"
-    ++ [
-      "ecdsa-sha2-nistp384"
-      "rsa-sha2-512"
-      "rsa-sha2-256"
-    ]
+    lib.optional hasHybridSignatures "ssh-mldsa44-ed25519" ++ [ "ecdsa-sha2-nistp384" ]
   );
   pull_nix_config_script = ''
     git -C /home/kon/nixos_configs fetch origin main
@@ -144,14 +139,9 @@ in
     "sntrup761x25519-sha512"
     "sntrup761x25519-sha512@openssh.com"
   ];
-  # mon's probes pin this RSA key and authenticate with ghost's RSA key.
+  # mon's probes pin this P-384 key and authenticate with ghost's P-384 key.
   # Use a distinct P-384 filename so an existing P-256 key cannot be reused.
   services.openssh.hostKeys = [
-    {
-      type = "rsa";
-      bits = 4096;
-      path = "/etc/ssh/ssh_host_rsa_key";
-    }
     {
       type = "ecdsa";
       bits = 384;
@@ -182,11 +172,7 @@ in
       isSystemUser = true;
       group = "nogroup";
       shell = pkgs.bash;
-      openssh.authorizedKeys.keyFiles = lib.optional (builtins.pathExists "${pubkeys}/users/ghost@mon") "${pubkeys}/users/ghost@mon";
-      # Older pubkeys pins predate the per-user files.
-      openssh.authorizedKeys.keys =
-        lib.optional (!(builtins.pathExists "${pubkeys}/users/ghost@mon"))
-          "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAACAQDDr6926xQweXlWM/jt/GIzQC+Ra0+heEchrWurldYg9pZafUlvmo7YjoyKgrJ6ihN5itOn1o7DuE5itM7+fauKK4rqugRATQt70uY6hTZq6/5GDU67r+MThKZTopFXeQFC7Uk2xRCdup0tELLBz8dWlMCaLTnJw5BnvoBB83Gzpstl4q0o+Qm4cAjhWc34JPTsgbTSvtAHglRb3O5KYGUNeKWw8Lk5pB+nhRaRq/cX6MF1Q0RIxVOEIvgvMETpF76yclHfnbgIJH3rxT+EPm8MnxyIiUojSELEVDLMxLCN4XYyQ0yOkuljxcHbUmBFY8dJ5/nVHAy6lZdZZAuGOB7tDX2sXfy0hURdMhKBj8hCbuPWUZpABa42INGKaF2zQNpSj48233GE614ulZVKA46vbAVyfesv3Uwpf9sg+9w486aRIvfctfFnepmkaB4mt3bDdwlfk0l9NoWjKovcG+Xn2qtrKCsradFrdgyysp8zI9QspWwjhLiNRcxHph3PMNH8UT+TZfyUiehZ7m09LcqDhyC8aSt8bWmkmWWCYCRi1S4TUxjgZVyWMmgqMBVYKNBtwylATPyeyyeIIJQVmcZ6M7zGz5dmgmdisOlaNhxL9vM+HWqp1raz/H2UH48iW9Ra3ATewvbl0egqbk/sdSCtlgAIpjov1C98ZhUl+j2AGQ== ghost@mon";
+      openssh.authorizedKeys.keyFiles = [ "${pubkeys}/users/ghost@mon" ];
       # A probe logs in every 10 minutes, and each session started and stopped
       # a user manager. A nixos switch that landed on a shutdown failed with
       # status 4. Lingering keeps the manager running instead.
