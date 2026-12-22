@@ -37,6 +37,7 @@
         {
           nixpkgs.overlays = [ unstableOverlay ];
           system.configurationRevision = self.rev or self.dirtyRev or null;
+          _module.args.pubkeys = pubkeys;
         }
       ];
     in

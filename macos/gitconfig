@@ -1,0 +1,22 @@
+[user]
+	name = Pyry Kontio
+	email = pyry.kontio@drasa.eu
+# @SIGNING_KEY@ is filled from pubkeys/users/kon@kage.
+	signingkey = @SIGNING_KEY@
+[gpg]
+	format = ssh
+[commit]
+	gpgsign = true
+[init]
+	defaultBranch = main
+[gpg "ssh"]
+	allowedSignersFile = /Users/kon/.ssh/allowed_signers
+[core]
+	excludesfile = /Users/kon/.gitignore_global
+	editor = zed --wait
+[sendemail]
+	smtpEncryption = ssl
+	smtpServer = smtp.gmail.com
+	smtpServerPort = 465
+	smtpUser = pyry.kontio@drasa.eu
+	from = Pyry Kontio <pyry.kontio@drasa.eu>

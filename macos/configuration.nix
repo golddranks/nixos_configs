@@ -1,6 +1,17 @@
-{ config, pkgs, ... }:
+{
+  config,
+  pkgs,
+  pubkeys,
+  ...
+}:
 let
   sharedPackages = import ../shared-packages.nix pkgs;
+  signingKey = builtins.replaceStrings [ "\n" ] [ "" ] (
+    builtins.readFile "${pubkeys}/users/kon@kage"
+  );
+  gitconfig = pkgs.writeText "gitconfig" (
+    builtins.replaceStrings [ "@SIGNING_KEY@" ] [ "key::${signingKey}" ] (builtins.readFile ./gitconfig)
+  );
 in
 {
   imports = [
@@ -114,8 +125,8 @@ in
   '';
   environment.shellAliases.ls = "eza --group-directories-first --icons";
 
-  # Ghostty and nushell read per-user config files; link them to the copies
-  # in this repo so they follow the nix-darwin generation.
+  # Ghostty, nushell and git read per-user config files; link them to the
+  # copies in this repo so they follow the nix-darwin generation.
   system.activationScripts.postActivation.text = ''
     ghostty_dir=/Users/kon/.config/ghostty
     install -d -m 755 -o kon -g staff "$ghostty_dir"
@@ -123,6 +134,7 @@ in
     nu_dir="/Users/kon/Library/Application Support/nushell"
     install -d -m 755 -o kon -g staff "$nu_dir"
     ln -sfn ${./nushell-config.nu} "$nu_dir/config.nu"
+    ln -sfn ${gitconfig} /Users/kon/.gitconfig
   '';
 
   system = {
