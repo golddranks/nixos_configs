@@ -1,7 +1,7 @@
 [user]
 	name = Pyry Kontio
 	email = pyry.kontio@drasa.eu
-# @SIGNING_KEY@ is filled from pubkeys/users/kon@kage.
+# signingkey comes from pubkeys/users/kon@kage.
 	signingkey = @SIGNING_KEY@
 [gpg]
 	format = ssh
