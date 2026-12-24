@@ -3,6 +3,13 @@
   ...
 }:
 let
+  # The ciphertext lives in the store, so the daemon does not depend on where
+  # a checkout of this repository is kept. The age key is the plaintext secret
+  # and stays on this Mac, outside the store.
+  kageJson = builtins.path { path = ../secrets/kage.json; };
+  sharedJson = builtins.path { path = ../secrets/shared.json; };
+  ageKeyFile = "/Users/kon/Library/Application Support/sops/age/keys.txt";
+
   # The loop body; runtimeInputs is what puts wg-quick, wg and sops on its
   # PATH, since launchd starts it with almost nothing.
   skeletorlan = pkgs.writeShellApplication {
@@ -12,7 +19,11 @@ let
       wireguard-go
       wireguard-tools
     ];
-    text = builtins.readFile ./skeletorlan.sh;
+    text =
+      builtins.replaceStrings
+        [ "@KAGE_JSON@" "@SHARED_JSON@" "@AGE_KEY_FILE@" ]
+        [ "${kageJson}" "${sharedJson}" ageKeyFile ]
+        (builtins.readFile ./skeletorlan.sh);
   };
 in
 {

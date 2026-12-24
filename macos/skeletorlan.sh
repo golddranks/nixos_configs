@@ -27,12 +27,13 @@ readonly allowed_ips='fd42:6d6f:6e00::/64, fd42:6d6f:6e00:1::/64'
 readonly keepalive=25
 readonly mtu=1420
 
-# The checkout the daemon reads ciphertext from: the same path as
-# pull_nix_config in macos/configuration.nix.
-readonly repo_root='/Users/kon/repos/nixos_configs'
-# kage's age key: sops' default on macOS is under Application Support, not
-# /var/lib/sops-nix/key.txt as on the Linux hosts. root can read kon's 0600 file.
-readonly age_key_file='/Users/kon/Library/Application Support/sops/age/keys.txt'
+# wireguard.nix fills these in at build time: the two sops ciphertext files in
+# the Nix store, and kage's age key. On macOS sops' default key path is under
+# Application Support, not /var/lib/sops-nix/key.txt as on Linux;
+# root can read kon's 0600 file.
+readonly kage_json='@KAGE_JSON@'
+readonly shared_json='@SHARED_JSON@'
+readonly age_key_file='@AGE_KEY_FILE@'
 
 # WireGuard rekeys a session 120 s in, so a healthy tunnel's last handshake is
 # never older than that; 180 s leaves room for one missed rekey and still
@@ -50,8 +51,8 @@ sops_extract() {
 
 render_config() {
 	local path=$1 priv psk
-	priv=$(sops_extract "$repo_root/secrets/kage.json" '["skeletor_lan_vpn_kage_privkey"]')
-	psk=$(sops_extract "$repo_root/secrets/shared.json" '["skeletor_vpn_psk"]')
+	priv=$(sops_extract "$kage_json" '["skeletor_lan_vpn_kage_privkey"]')
+	psk=$(sops_extract "$shared_json" '["skeletor_vpn_psk"]')
 	mkdir -p "$state_dir"
 	(
 		umask 077
