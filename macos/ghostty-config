@@ -7,6 +7,11 @@ keybind = cmd+right=esc:f
 keybind = cmd+up=scroll_page_up
 keybind = cmd+down=scroll_page_down
 
+# Cmd never reaches the child process. Nushell binds Ctrl+Shift+Left/Right
+# to word-wise selection, so relay Cmd+Shift+arrows as those xterm sequences.
+keybind = cmd+shift+left=text:\x1b[1;6D
+keybind = cmd+shift+right=text:\x1b[1;6C
+
 # Dvorak puts w/v/z/s on the physical comma, period, slash and semicolon
 # keys. Ghostty 1.4.0 mis-encodes Ctrl on those keys, so send the bytes
 # directly.
