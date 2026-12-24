@@ -80,7 +80,7 @@ in
       "/usr/bin"
     ];
     script = ''
-      cd /Users/kon/repos/nixos_configs || exit
+      cd /Users/kon/infra/nixos_configs || exit
       git fetch origin main
       [ "$(git branch --show-current)" = main ] || exit 0
       git rebase --no-autostash origin/main || git rebase --abort
